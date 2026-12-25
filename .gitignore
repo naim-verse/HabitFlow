@@ -1,0 +1,12 @@
+# Build outputs & Android packaging artifacts
+HabitFlow.apk
+*.apk
+*.idsig
+android/build/
+android/assets/
+android/*.keystore
+android/*.jks
+
+# OS / Editor
+.DS_Store
+Thumbs.db

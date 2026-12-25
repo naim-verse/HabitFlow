@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HabitFlow — Habit Tracker &amp; Task Manager</title>
+  <meta name="description" content="Offline-first Habit Tracker and Task Management app with streaks, timers, analytics heatmap, and calendar view.">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Sidebar"></aside>
+
+    <!-- Mobile Top Bar -->
+    <header class="mobile-topbar" id="mobile-topbar"></header>
+
+    <!-- Main View Content -->
+    <main class="main-content" id="main-content"></main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-bottomnav" id="mobile-bottomnav" aria-label="Bottom navigation"></nav>
+  </div>
+
+  <!-- Portals -->
+  <div id="floating-timer-root"></div>
+  <div id="modal-root"></div>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Classic deferred scripts sharing window.HabitFlow (file:// and http:// safe) -->
+  <script defer src="js/namespace.js"></script>
+  <script defer src="js/schema.js"></script>
+  <script defer src="js/streaks.js"></script>
+  <script defer src="js/seed.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/analytics.js"></script>
+  <script defer src="js/timer.js"></script>
+  <script defer src="js/reminders.js"></script>
+  <script defer src="js/components/icons.js"></script>
+  <script defer src="js/components/modals.js"></script>
+  <script defer src="js/components/todayView.js"></script>
+  <script defer src="js/components/managerView.js"></script>
+  <script defer src="js/components/analyticsView.js"></script>
+  <script defer src="js/components/settingsView.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
