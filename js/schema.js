@@ -1,11 +1,12 @@
 /**
- * HabitFlow — Data Model / Schema, Constants, Factories & Validators
+ * Chhondo (ছন্দ) — Data Model / Schema, Constants, Factories & Validators
  *
  * Core Collections:
- *   1. habits[]   — Habit definitions (boolean | measurable | timer | quit)
- *   2. logs{}     — Map<YYYY-MM-DD, Map<habitId, LogEntry>>
- *   3. tasks[]    — One-time or recurring tasks with priority & subtasks
- *   4. settings{} — Theme, gamification, streak freezes, rest days, reminders
+ *   1. profile{}  — User identity (name, bio, email, photo, dailyGoalNote)
+ *   2. habits[]   — Habit definitions (boolean | measurable | timer | quit)
+ *   3. logs{}     — Map<YYYY-MM-DD, Map<habitId, LogEntry>>
+ *   4. tasks[]    — One-time or recurring tasks with priority & subtasks
+ *   5. settings{} — Theme, gamification, streak freezes, rest days, reminders
  */
 (function (global) {
   'use strict';
@@ -29,24 +30,76 @@
   ];
 
   const DEFAULT_CATEGORIES = [
-    { name: 'Health', color: '#10b981' },
-    { name: 'Productivity', color: '#6366f1' },
-    { name: 'Mindfulness', color: '#8b5cf6' },
-    { name: 'Learning', color: '#f59e0b' },
-    { name: 'Fitness', color: '#f43f5e' },
+    { id: 'cat_health', name: 'Health', color: '#16a34a' },
+    { id: 'cat_productivity', name: 'Productivity', color: '#146337' },
+    { id: 'cat_mindfulness', name: 'Mindfulness', color: '#0d9488' },
+    { id: 'cat_learning', name: 'Learning', color: '#d98e04' },
+    { id: 'cat_fitness', name: 'Fitness', color: '#e11d48' },
+  ];
+
+  const COLOR_PALETTES = [
+    {
+      id: 'emerald',
+      name: 'Emerald',
+      swatch: '#146337',
+      light: { accent: '#146337', hover: '#0E4D2B', soft: 'rgba(20,99,55,0.12)', text: '#11532F', hm1: '#BCE2C6', hm2: '#68C185', hm3: '#228B4E', hm4: '#0E4D2B' },
+      dark:  { accent: '#2ECC71', hover: '#22B862', soft: 'rgba(46,204,113,0.16)', text: '#6EE7B7', hm1: '#13442B', hm2: '#1C7043', hm3: '#2CA564', hm4: '#4ADE80' },
+    },
+    {
+      id: 'ocean',
+      name: 'Ocean Teal',
+      swatch: '#0D9488',
+      light: { accent: '#0D9488', hover: '#0F766E', soft: 'rgba(13,148,136,0.12)', text: '#0F766E', hm1: '#B5EAE4', hm2: '#5FD1C5', hm3: '#0D9488', hm4: '#115E59' },
+      dark:  { accent: '#2DD4BF', hover: '#14B8A6', soft: 'rgba(45,212,191,0.16)', text: '#5EEAD4', hm1: '#134E4A', hm2: '#0F766E', hm3: '#14B8A6', hm4: '#2DD4BF' },
+    },
+    {
+      id: 'blue',
+      name: 'Royal Blue',
+      swatch: '#2563EB',
+      light: { accent: '#2563EB', hover: '#1D4ED8', soft: 'rgba(37,99,235,0.12)', text: '#1D4ED8', hm1: '#BFDBFE', hm2: '#60A5FA', hm3: '#2563EB', hm4: '#1E40AF' },
+      dark:  { accent: '#60A5FA', hover: '#3B82F6', soft: 'rgba(96,165,250,0.16)', text: '#93C5FD', hm1: '#1E3A8A', hm2: '#1D4ED8', hm3: '#3B82F6', hm4: '#60A5FA' },
+    },
+    {
+      id: 'amber',
+      name: 'Sunset Amber',
+      swatch: '#D97706',
+      light: { accent: '#D97706', hover: '#B45309', soft: 'rgba(217,119,6,0.12)', text: '#B45309', hm1: '#FDE68A', hm2: '#FBBF24', hm3: '#D97706', hm4: '#92400E' },
+      dark:  { accent: '#FBBF24', hover: '#F59E0B', soft: 'rgba(251,191,36,0.16)', text: '#FDE68A', hm1: '#78350F', hm2: '#B45309', hm3: '#F59E0B', hm4: '#FBBF24' },
+    },
+    {
+      id: 'rose',
+      name: 'Rose Berry',
+      swatch: '#E11D48',
+      light: { accent: '#E11D48', hover: '#BE123C', soft: 'rgba(225,29,72,0.12)', text: '#BE123C', hm1: '#FECDD3', hm2: '#FB7185', hm3: '#E11D48', hm4: '#9F1239' },
+      dark:  { accent: '#FB7185', hover: '#F43F5E', soft: 'rgba(251,113,133,0.16)', text: '#FDA4AF', hm1: '#881337', hm2: '#BE123C', hm3: '#F43F5E', hm4: '#FB7185' },
+    },
+    {
+      id: 'violet',
+      name: 'Deep Violet',
+      swatch: '#7C3AED',
+      light: { accent: '#7C3AED', hover: '#6D28D9', soft: 'rgba(124,58,237,0.12)', text: '#6D28D9', hm1: '#DDD6FE', hm2: '#A78BFA', hm3: '#7C3AED', hm4: '#5B21B6' },
+      dark:  { accent: '#A78BFA', hover: '#8B5CF6', soft: 'rgba(167,139,250,0.16)', text: '#C4B5FD', hm1: '#4C1D95', hm2: '#6D28D9', hm3: '#8B5CF6', hm4: '#A78BFA' },
+    },
+    {
+      id: 'slate',
+      name: 'Minimal Slate',
+      swatch: '#334155',
+      light: { accent: '#334155', hover: '#1E293B', soft: 'rgba(51,65,85,0.12)', text: '#1E293B', hm1: '#CBD5E1', hm2: '#94A3B8', hm3: '#475569', hm4: '#1E293B' },
+      dark:  { accent: '#94A3B8', hover: '#CBD5E1', soft: 'rgba(148,163,184,0.16)', text: '#E2E8F0', hm1: '#1E293B', hm2: '#334155', hm3: '#64748B', hm4: '#94A3B8' },
+    },
   ];
 
   const COLOR_SWATCHES = [
-    '#6366f1', // Indigo
-    '#8b5cf6', // Violet
-    '#10b981', // Emerald
-    '#14b8a6', // Teal
-    '#0ea5e9', // Sky
-    '#f59e0b', // Amber
-    '#f97316', // Orange
-    '#f43f5e', // Rose
-    '#ec4899', // Pink
-    '#64748b', // Slate
+    '#146337', // Chhondo Forest
+    '#16a34a', // Emerald
+    '#5a943b', // Leaf Green
+    '#0d9488', // Teal
+    '#0284c7', // Sky
+    '#d98e04', // Sunrise Gold
+    '#ea580c', // Amber Orange
+    '#e11d48', // Rose
+    '#7c3aed', // Violet
+    '#475569', // Slate
   ];
 
   const EMOJI_CHOICES = [
@@ -81,18 +134,82 @@
   const VALID_HABIT_TYPES = new Set(['boolean', 'measurable', 'timer', 'quit']);
   const VALID_TIMES = new Set(['morning', 'afternoon', 'evening', 'anytime']);
   const VALID_FREQ_KINDS = new Set(['daily', 'specific_days', 'times_per_week', 'times_per_month', 'interval']);
-  const VALID_LOG_STATUSES = new Set(['completed', 'partial', 'skipped', 'slipped', 'frozen']);
+  const VALID_LOG_STATUSES = new Set(['completed', 'partial', 'skipped', 'slipped', 'frozen', 'pending']);
   const VALID_PRIORITIES = new Set(['high', 'medium', 'low']);
   const VALID_RECURRENCES = new Set(['none', 'daily', 'weekly', 'monthly']);
 
-  function getCategoryColor(categoryName) {
-    const found = DEFAULT_CATEGORIES.find((c) => c.name.toLowerCase() === String(categoryName || '').toLowerCase());
-    return found ? found.color : '#6366f1';
+  function createDefaultCategories() {
+    return DEFAULT_CATEGORIES.map((c) => ({ id: c.id, name: c.name, color: c.color }));
+  }
+
+  function normalizeCategories(raw) {
+    if (!Array.isArray(raw) || raw.length === 0) {
+      return createDefaultCategories();
+    }
+    const seenNames = new Set();
+    const out = [];
+    raw.forEach((c, idx) => {
+      if (!c) return;
+      const name = String(c.name || '').trim().slice(0, 40);
+      if (!name) return;
+      const low = name.toLowerCase();
+      if (seenNames.has(low)) return;
+      seenNames.add(low);
+      out.push({
+        id: c.id || ('cat_' + idx + '_' + low.replace(/[^a-z0-9]+/g, '')),
+        name,
+        color: /^#[0-9a-fA-F]{6}$/.test(c.color) ? c.color : '#146337',
+      });
+    });
+    return out.length ? out : createDefaultCategories();
+  }
+
+  function getCategoryColor(categoryName, categoriesList) {
+    const target = String(categoryName || '').toLowerCase();
+    const list = Array.isArray(categoriesList)
+      ? categoriesList
+      : (HF.Store && typeof HF.Store.getState === 'function' ? HF.Store.getState().categories : DEFAULT_CATEGORIES);
+    if (Array.isArray(list)) {
+      const found = list.find((c) => String(c.name || '').toLowerCase() === target);
+      if (found) return found.color;
+    }
+    const fallback = DEFAULT_CATEGORIES.find((c) => c.name.toLowerCase() === target);
+    return fallback ? fallback.color : '#146337';
+  }
+
+  function createDefaultProfile() {
+    return {
+      name: '',
+      bio: '',
+      email: '',
+      photoDataUrl: '',
+      dailyGoalNote: '',
+      joinedAt: HF.todayStr(),
+    };
+  }
+
+  function normalizeProfile(raw) {
+    const defaults = createDefaultProfile();
+    if (!raw || typeof raw !== 'object') return defaults;
+    const rawPhoto = typeof raw.photoDataUrl === 'string' ? raw.photoDataUrl.trim() : '';
+    const safePhoto = (rawPhoto === '' || rawPhoto.startsWith('data:image/') || rawPhoto.startsWith('https://'))
+      ? rawPhoto
+      : '';
+    return {
+      name: String(raw.name || '').trim().slice(0, 80),
+      bio: String(raw.bio || '').trim().slice(0, 200),
+      email: String(raw.email || '').trim().slice(0, 120),
+      photoDataUrl: safePhoto,
+      dailyGoalNote: String(raw.dailyGoalNote || '').trim().slice(0, 140),
+      joinedAt: HF.isValidDateStr(raw.joinedAt) ? raw.joinedAt : defaults.joinedAt,
+    };
   }
 
   function createDefaultSettings() {
     return {
       theme: 'light',
+      accentPreset: 'emerald',
+      customAccent: '#146337',
       gamificationEnabled: true,
       streakFreezesAvailable: 3,
       streakFreezesUsedTotal: 0,
@@ -101,6 +218,17 @@
       soundEnabled: true,
       weekStartsOn: 1, // Monday
       schemaVersion: SCHEMA_VERSION,
+    };
+  }
+
+  function createEmptyState() {
+    return {
+      profile: createDefaultProfile(),
+      categories: createDefaultCategories(),
+      habits: [],
+      logs: {},
+      tasks: [],
+      settings: createDefaultSettings(),
     };
   }
 
@@ -196,6 +324,13 @@
           }))
       : [];
 
+    const reminder = {
+      enabled: Boolean(input.reminder?.enabled),
+      time: typeof input.reminder?.time === 'string' && /^\d{2}:\d{2}$/.test(input.reminder.time)
+        ? input.reminder.time
+        : '09:00',
+    };
+
     return {
       id: input.id || HF.uid('tsk'),
       title: String(input.title || 'Untitled Task').trim(),
@@ -204,10 +339,12 @@
       category: String(input.category || 'Productivity').trim() || 'Productivity',
       dueDate: HF.isValidDateStr(input.dueDate) ? input.dueDate : '',
       recurrence: VALID_RECURRENCES.has(input.recurrence) ? input.recurrence : 'none',
+      reminder,
       completed: Boolean(input.completed),
       completedAt: HF.isValidDateStr(input.completedAt) ? input.completedAt : null,
       subtasks,
       createdAt: HF.isValidDateStr(input.createdAt) ? input.createdAt : HF.todayStr(),
+      order: typeof input.order === 'number' ? input.order : Date.now(),
     };
   }
 
@@ -226,7 +363,8 @@
     }
 
     const habits = raw.habits.map((h, i) => createHabit(Object.assign({}, h, { order: typeof h.order === 'number' ? h.order : i })));
-    const tasks = raw.tasks.map((t) => createTask(t));
+    const tasks = raw.tasks.map((t, i) => createTask(Object.assign({}, t, { order: typeof t.order === 'number' ? t.order : i })));
+    const categories = normalizeCategories(raw.categories);
     const logs = {};
 
     Object.keys(raw.logs).forEach((dateStr) => {
@@ -247,8 +385,11 @@
 
     const defaults = createDefaultSettings();
     const s = raw.settings || {};
+    const validPresets = new Set(COLOR_PALETTES.map((p) => p.id).concat(['custom']));
     const settings = {
       theme: s.theme === 'dark' ? 'dark' : 'light',
+      accentPreset: validPresets.has(s.accentPreset) ? s.accentPreset : defaults.accentPreset,
+      customAccent: /^#[0-9a-fA-F]{6}$/.test(s.customAccent) ? s.customAccent : defaults.customAccent,
       gamificationEnabled: typeof s.gamificationEnabled === 'boolean' ? s.gamificationEnabled : defaults.gamificationEnabled,
       streakFreezesAvailable: HF.clamp(parseInt(s.streakFreezesAvailable, 10) >= 0 ? parseInt(s.streakFreezesAvailable, 10) : defaults.streakFreezesAvailable, 0, 99),
       streakFreezesUsedTotal: Math.max(0, parseInt(s.streakFreezesUsedTotal, 10) || 0),
@@ -261,7 +402,14 @@
       schemaVersion: SCHEMA_VERSION,
     };
 
-    return { habits, logs, tasks, settings };
+    return {
+      profile: normalizeProfile(raw.profile),
+      categories,
+      habits,
+      logs,
+      tasks,
+      settings,
+    };
   }
 
   HF.Schema = {
@@ -269,13 +417,19 @@
     HABIT_TYPES,
     TIME_OF_DAY_GROUPS,
     DEFAULT_CATEGORIES,
+    COLOR_PALETTES,
     COLOR_SWATCHES,
     EMOJI_CHOICES,
     MOOD_CHOICES,
     PRIORITY_OPTIONS,
     RECURRENCE_OPTIONS,
     getCategoryColor,
+    createDefaultCategories,
+    normalizeCategories,
+    createDefaultProfile,
+    normalizeProfile,
     createDefaultSettings,
+    createEmptyState,
     createHabit,
     createLogEntry,
     createTask,

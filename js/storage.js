@@ -1,16 +1,19 @@
 /**
- * HabitFlow — Pub/Sub LocalStorage Store + JSON / CSV Import & Export
+ * Chhondo (ছন্দ) — Pub/Sub LocalStorage Store + Native Auto-Backup Mirror + JSON/CSV I/O
  */
 (function (global) {
   'use strict';
 
   const HF = global.HabitFlow;
-  const STORAGE_KEY = 'habitflow_state_v1';
+  const STORAGE_KEY = 'chhondo_state_v1';
+  const LEGACY_KEY = 'habitflow_state_v1';
 
   let state = null;
+  let mirrorTimer = null;
   const listeners = new Set();
 
   function loadInitialState() {
+    // 1. Primary Chhondo key
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -19,17 +22,61 @@
         return;
       }
     } catch (err) {
-      console.warn('HabitFlow: Failed to load saved state, seeding sample data.', err);
+      console.warn('Chhondo: Failed to load primary state.', err);
     }
-    state = HF.Seed.generateSeedData();
+
+    // 2. Migrate legacy HabitFlow key if present
+    try {
+      const legacy = localStorage.getItem(LEGACY_KEY);
+      if (legacy) {
+        const parsed = JSON.parse(legacy);
+        state = HF.Schema.validateAndNormalizeState(parsed);
+        persist();
+        return;
+      }
+    } catch (err) {
+      console.warn('Chhondo: Failed to migrate legacy state.', err);
+    }
+
+    // 3. Restore from Android OS Auto-Backup mirror (survives reinstall!)
+    try {
+      if (global.AndroidBridge && typeof global.AndroidBridge.readMirroredState === 'function') {
+        const mirrored = global.AndroidBridge.readMirroredState();
+        if (mirrored && typeof mirrored === 'string' && mirrored.length > 2) {
+          const parsed = JSON.parse(mirrored);
+          state = HF.Schema.validateAndNormalizeState(parsed);
+          persist();
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn('Chhondo: Failed to read Android mirrored state.', err);
+    }
+
+    // 4. Fresh install: clean EMPTY state (no 140-day sample data by default; user can load sample data in Settings → Data & Backup)
+    state = HF.Schema.createEmptyState();
     persist();
+  }
+
+  function scheduleNativeMirror(serialized) {
+    if (!global.AndroidBridge || typeof global.AndroidBridge.mirrorState !== 'function') return;
+    if (mirrorTimer) clearTimeout(mirrorTimer);
+    mirrorTimer = setTimeout(() => {
+      try {
+        global.AndroidBridge.mirrorState(serialized);
+      } catch (err) {
+        console.warn('Chhondo: Android mirror write failed.', err);
+      }
+    }, 500);
   }
 
   function persist() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const serialized = JSON.stringify(state);
+      localStorage.setItem(STORAGE_KEY, serialized);
+      scheduleNativeMirror(serialized);
     } catch (err) {
-      console.warn('HabitFlow: Unable to persist to localStorage.', err);
+      console.warn('Chhondo: Unable to persist to localStorage.', err);
     }
   }
 
@@ -39,9 +86,12 @@
       try {
         fn(state, reason);
       } catch (err) {
-        console.error('HabitFlow subscriber error:', err);
+        console.error('Chhondo subscriber error:', err);
       }
     });
+    if (HF.FirebaseSync && typeof HF.FirebaseSync.scheduleAutoSync === 'function' && reason !== 'data:sync-restore') {
+      HF.FirebaseSync.scheduleAutoSync();
+    }
   }
 
   function getState() {
@@ -196,10 +246,90 @@
 
   // ── Task Actions ─────────────────────────────────────────────────────
   function addTask(input) {
-    const task = HF.Schema.createTask(input);
+    state.tasks.forEach((t, i) => { t.order = (typeof t.order === 'number' ? t.order : i) + 1; });
+    const task = HF.Schema.createTask(Object.assign({}, input, { order: 0 }));
     state.tasks.unshift(task);
     emit('task:add');
     return task;
+  }
+
+  // ── Reorder Actions ──────────────────────────────────────────────────
+  function reorderHabits(orderedIds) {
+    if (!Array.isArray(orderedIds)) return;
+    const rank = new Map();
+    orderedIds.forEach((id, idx) => rank.set(id, idx));
+    state.habits.forEach((h, i) => {
+      h.order = rank.has(h.id) ? rank.get(h.id) : orderedIds.length + i;
+    });
+    state.habits.sort((a, b) => (a.order || 0) - (b.order || 0));
+    emit('habit:reorder');
+  }
+
+  function reorderTasks(orderedIds) {
+    if (!Array.isArray(orderedIds)) return;
+    const rank = new Map();
+    orderedIds.forEach((id, idx) => rank.set(id, idx));
+    state.tasks.forEach((t, i) => {
+      t.order = rank.has(t.id) ? rank.get(t.id) : orderedIds.length + i;
+    });
+    state.tasks.sort((a, b) => (a.order || 0) - (b.order || 0));
+    emit('task:reorder');
+  }
+
+  // ── Custom Category Actions ──────────────────────────────────────────
+  function addCategory(input) {
+    const name = String(input.name || '').trim().slice(0, 40);
+    if (!name) return { ok: false, error: 'Category name is required.' };
+    if (!Array.isArray(state.categories)) state.categories = HF.Schema.createDefaultCategories();
+    if (state.categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+      return { ok: false, error: 'Category already exists.' };
+    }
+    const cat = {
+      id: HF.uid('cat'),
+      name,
+      color: /^#[0-9a-fA-F]{6}$/.test(input.color) ? input.color : '#146337',
+    };
+    state.categories.push(cat);
+    emit('category:add');
+    return { ok: true, category: cat };
+  }
+
+  function updateCategory(id, patch) {
+    if (!Array.isArray(state.categories)) state.categories = HF.Schema.createDefaultCategories();
+    const cat = state.categories.find((c) => c.id === id);
+    if (!cat) return { ok: false, error: 'Category not found.' };
+    const oldName = cat.name;
+    const newName = patch.name !== undefined ? String(patch.name).trim().slice(0, 40) : oldName;
+    if (!newName) return { ok: false, error: 'Category name cannot be empty.' };
+    if (newName.toLowerCase() !== oldName.toLowerCase() &&
+        state.categories.some((c) => c.id !== id && c.name.toLowerCase() === newName.toLowerCase())) {
+      return { ok: false, error: 'Another category already uses this name.' };
+    }
+    cat.name = newName;
+    if (patch.color && /^#[0-9a-fA-F]{6}$/.test(patch.color)) {
+      cat.color = patch.color;
+    }
+    // Keep existing habits & tasks linked to the renamed category
+    if (newName !== oldName) {
+      state.habits.forEach((h) => { if (h.category === oldName) h.category = newName; });
+      state.tasks.forEach((t) => { if (t.category === oldName) t.category = newName; });
+    }
+    emit('category:update');
+    return { ok: true, category: cat };
+  }
+
+  function deleteCategory(id) {
+    if (!Array.isArray(state.categories) || state.categories.length <= 1) {
+      return { ok: false, error: 'Keep at least one category.' };
+    }
+    const target = state.categories.find((c) => c.id === id);
+    if (!target) return { ok: false, error: 'Category not found.' };
+    state.categories = state.categories.filter((c) => c.id !== id);
+    const fallbackName = state.categories[0].name;
+    state.habits.forEach((h) => { if (h.category === target.name) h.category = fallbackName; });
+    state.tasks.forEach((t) => { if (t.category === target.name) t.category = fallbackName; });
+    emit('category:delete');
+    return { ok: true };
   }
 
   function updateTask(id, patch) {
@@ -273,26 +403,56 @@
     emit('subtask:delete');
   }
 
-  // ── Settings & Reset Actions ─────────────────────────────────────────
+  // ── Profile & Settings Actions ───────────────────────────────────────
+  function updateProfile(patch) {
+    state.profile = HF.Schema.normalizeProfile(Object.assign({}, state.profile, patch));
+    emit('profile:update');
+    return state.profile;
+  }
+
   function updateSettings(patch) {
     state.settings = Object.assign({}, state.settings, patch);
     emit('settings:update');
     return state.settings;
   }
 
+  function applyRemoteState(rawObj) {
+    const validated = HF.Schema.validateAndNormalizeState(rawObj);
+    state = validated;
+    emit('data:sync-restore');
+    return {
+      habits: state.habits.length,
+      logsDays: Object.keys(state.logs).length,
+      tasks: state.tasks.length,
+    };
+  }
+
   function resetToSampleData() {
+    const preservedProfile = state.profile ? HF.Schema.normalizeProfile(state.profile) : HF.Schema.createDefaultProfile();
+    const preservedTheme = {
+      theme: state.settings?.theme || 'light',
+      accentPreset: state.settings?.accentPreset || 'emerald',
+      customAccent: state.settings?.customAccent || '#146337',
+    };
     state = HF.Seed.generateSeedData();
+    state.profile = preservedProfile;
+    state.settings = Object.assign({}, state.settings, preservedTheme);
     emit('data:reset');
     return state;
   }
 
   function clearAllData() {
-    state = {
-      habits: [],
-      logs: {},
-      tasks: [],
-      settings: HF.Schema.createDefaultSettings(),
+    const preservedProfile = state.profile ? HF.Schema.normalizeProfile(state.profile) : HF.Schema.createDefaultProfile();
+    const preservedCats = Array.isArray(state.categories) ? HF.Schema.normalizeCategories(state.categories) : HF.Schema.createDefaultCategories();
+    const preservedTheme = {
+      theme: state.settings?.theme || 'light',
+      accentPreset: state.settings?.accentPreset || 'emerald',
+      customAccent: state.settings?.customAccent || '#146337',
     };
+    state = HF.Schema.createEmptyState();
+    state.profile = preservedProfile;
+    state.categories = preservedCats;
+    state.settings = Object.assign({}, state.settings, preservedTheme);
     emit('data:clear');
     return state;
   }
@@ -316,15 +476,17 @@
 
   function exportJSON() {
     const payload = {
-      app: 'HabitFlow',
+      app: 'Chhondo',
       exportedAt: new Date().toISOString(),
       schemaVersion: HF.Schema.SCHEMA_VERSION,
+      profile: state.profile,
+      categories: state.categories,
       habits: state.habits,
       logs: state.logs,
       tasks: state.tasks,
       settings: state.settings,
     };
-    const filename = 'habitflow-backup-' + HF.todayStr() + '.json';
+    const filename = 'chhondo-backup-' + HF.todayStr() + '.json';
     triggerDownload(filename, JSON.stringify(payload, null, 2), 'application/json');
     return filename;
   }
@@ -419,7 +581,7 @@
       });
     });
 
-    const filename = 'habitflow-logs-' + HF.todayStr() + '.csv';
+    const filename = 'chhondo-logs-' + HF.todayStr() + '.csv';
     triggerDownload(filename, lines.join('\r\n'), 'text/csv;charset=utf-8;');
     return filename;
   }
@@ -509,11 +671,18 @@
     addTask,
     updateTask,
     deleteTask,
+    reorderHabits,
+    reorderTasks,
+    addCategory,
+    updateCategory,
+    deleteCategory,
     toggleTask,
     toggleSubtask,
     addSubtask,
     deleteSubtask,
+    updateProfile,
     updateSettings,
+    applyRemoteState,
     resetToSampleData,
     clearAllData,
     exportJSON,

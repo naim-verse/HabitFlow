@@ -1,8 +1,7 @@
 /**
- * HabitFlow — Today View
- * Displays greeting, date navigation, Daily Completion Ring, Search & Filters,
- * Habits grouped by Time of Day (Morning/Afternoon/Evening/Anytime),
- * and Today's Tasks (Overdue + Due Today) with inline subtasks.
+ * Chhondo (ছন্দ) — Today View
+ * Compact hero with side-by-side ring, collapsible filters, midnight rollover fix,
+ * personalized greeting, and quick habit/task check-ins above the fold.
  */
 (function (global) {
   'use strict';
@@ -10,21 +9,31 @@
   const HF = global.HabitFlow;
   const esc = HF.escapeHtml;
 
+  let lastToday = HF.todayStr();
   const viewState = {
-    selectedDate: HF.todayStr(),
+    selectedDate: lastToday,
     search: '',
     category: 'all',
     timeOfDay: 'all',
     status: 'all',
+    filtersOpen: false,
     expandedTasks: new Set(),
   };
 
   function getHabitStatusKey(habit, entry) {
-    if (!entry) return 'pending';
+    if (!entry || entry.status === 'pending') return 'pending';
     if (HF.Streaks.isLogComplete(habit, entry)) return 'completed';
     if (entry.status === 'frozen') return 'frozen';
     if (entry.status === 'skipped' || entry.status === 'slipped') return 'skipped';
     return 'pending';
+  }
+
+  function countActiveFilters() {
+    let n = 0;
+    if (viewState.category !== 'all') n++;
+    if (viewState.timeOfDay !== 'all') n++;
+    if (viewState.status !== 'all') n++;
+    return n;
   }
 
   function renderHabitCard(habit, entry, state, dateStr) {
@@ -182,6 +191,9 @@
               (task.recurrence && task.recurrence !== 'none'
                 ? '<span class="pill pill-accent">' + HF.icon('repeat', 11) + ' ' + esc(task.recurrence) + '</span>'
                 : '') +
+              (task.reminder?.enabled
+                ? '<span class="pill pill-accent">' + HF.icon('bell', 11) + ' ' + esc(HF.formatTime12(task.reminder.time)) + '</span>'
+                : '') +
               (hasSubs ? '<span class="pill">' + subDone + '/' + task.subtasks.length + ' subtasks</span>' : '') +
             '</div>' +
           '</div>' +
@@ -208,8 +220,21 @@
 
   function render(container, state) {
     const today = HF.todayStr();
+    // Midnight rollover fix: advance selectedDate automatically if user was viewing "today"
+    if (today !== lastToday) {
+      if (viewState.selectedDate === lastToday) {
+        viewState.selectedDate = today;
+      }
+      lastToday = today;
+    }
+
     const dStr = viewState.selectedDate;
     const isToday = dStr === today;
+    const activeFilterCount = countActiveFilters();
+    const firstName = (state.profile?.name || '').trim().split(/\s+/)[0];
+    const greetingText = isToday
+      ? HF.formatGreeting() + (firstName ? ', ' + firstName : '') + '!'
+      : 'Reviewing ' + HF.formatDateDisplay(dStr, 'short');
 
     const scheduledHabits = state.habits
       .filter((h) => !h.archived && HF.Streaks.isHabitScheduledOnDate(h, dStr, state.settings))
@@ -218,7 +243,7 @@
     // Calculate hero ring stats across scheduled habits (exclude frozen from denominator)
     const dayStats = HF.Analytics.getDayStats(state, dStr);
     const ringPct = dayStats.rate;
-    const ringR = 38;
+    const ringR = 30;
     const ringC = 2 * Math.PI * ringR;
     const ringOffset = ringC * (1 - ringPct / 100);
 
@@ -238,7 +263,7 @@
       return true;
     });
 
-    // Today's tasks (overdue + due on selected date)
+    // Today's tasks (overdue + due on selected date, respecting custom order)
     const todayTasks = state.tasks
       .filter((t) => {
         if (q && !t.title.toLowerCase().includes(q) && !t.notes.toLowerCase().includes(q)) return false;
@@ -247,9 +272,8 @@
         return !t.dueDate || t.dueDate <= dStr;
       })
       .sort((a, b) => {
-        const pRank = { high: 0, medium: 1, low: 2 };
         if (a.completed !== b.completed) return a.completed ? 1 : -1;
-        return (pRank[a.priority] ?? 1) - (pRank[b.priority] ?? 1);
+        return (a.order || 0) - (b.order || 0);
       });
 
     const groupsHtml = HF.Schema.TIME_OF_DAY_GROUPS.map((g) => {
@@ -270,86 +294,102 @@
     }).join('');
 
     const html =
-      '<div class="page-container view-enter">' +
+      '<div class="page-container">' +
         '<section class="today-hero">' +
-          '<div class="today-hero-left">' +
-            '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
-              '<div class="date-nav">' +
-                '<button type="button" class="btn-icon sm" id="td-prev" aria-label="Previous day">' + HF.icon('chevLeft', 16) + '</button>' +
-                '<span class="date-nav-label">' + (isToday ? 'Today · ' : '') + esc(HF.formatDateDisplay(dStr, 'long')) + '</span>' +
-                '<button type="button" class="btn-icon sm" id="td-next" aria-label="Next day"' + (dStr >= today ? ' disabled' : '') + '>' + HF.icon('chevRight', 16) + '</button>' +
-              '</div>' +
-              (!isToday ? '<button type="button" class="btn btn-secondary btn-xs" id="td-jump-today">Back to Today</button>' : '') +
+          '<div class="today-hero-top">' +
+            '<div class="date-nav">' +
+              '<button type="button" class="btn-icon sm" id="td-prev" aria-label="Previous day" style="width:24px;height:24px">' + HF.icon('chevLeft', 15) + '</button>' +
+              '<span class="date-nav-label">' + (isToday ? 'Today · ' : '') + esc(HF.formatDateDisplay(dStr, 'shortYear')) + '</span>' +
+              '<button type="button" class="btn-icon sm" id="td-next" aria-label="Next day" style="width:24px;height:24px"' + (dStr >= today ? ' disabled' : '') + '>' + HF.icon('chevRight', 15) + '</button>' +
             '</div>' +
-            '<h1 class="page-title">' + (isToday ? esc(HF.formatGreeting()) + '!' : 'Reviewing ' + esc(HF.formatDateDisplay(dStr, 'short'))) + '</h1>' +
-            '<div class="hero-stats-row">' +
-              '<span class="hero-chip">' + HF.icon('check', 15) + ' <strong>' + dayStats.completed + '/' + Math.max(0, dayStats.scheduled - dayStats.frozen) + '</strong> habits</span>' +
-              '<span class="hero-chip">' + HF.icon('snowflake', 15) + ' <strong>' + state.settings.streakFreezesAvailable + '</strong> freezes left</span>' +
-              (dayStats.frozen > 0 ? '<span class="hero-chip" style="color:var(--freeze)"><strong>' + dayStats.frozen + '</strong> frozen</span>' : '') +
-            '</div>' +
+            (!isToday ? '<button type="button" class="btn btn-secondary btn-xs" id="td-jump-today">Today</button>' : '') +
           '</div>' +
-          '<div class="completion-ring-wrap">' +
+          '<div class="today-hero-main">' +
+            '<div class="today-hero-left">' +
+              '<h1 class="page-title">' + esc(greetingText) + '</h1>' +
+              '<div class="hero-stats-row">' +
+                '<span class="hero-chip">' + HF.icon('check', 13) + ' <strong>' + dayStats.completed + '/' + Math.max(0, dayStats.scheduled - dayStats.frozen) + '</strong> done</span>' +
+                '<span class="hero-chip">' + HF.icon('snowflake', 13) + ' <strong>' + state.settings.streakFreezesAvailable + '</strong> freezes</span>' +
+                (dayStats.frozen > 0 ? '<span class="hero-chip" style="color:var(--freeze)"><strong>' + dayStats.frozen + '</strong> frozen</span>' : '') +
+              '</div>' +
+            '</div>' +
             '<div class="ring-box">' +
-              '<svg class="ring-svg" width="92" height="92" viewBox="0 0 92 92">' +
+              '<svg class="ring-svg" width="74" height="74" viewBox="0 0 74 74">' +
                 '<defs><linearGradient id="hfRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">' +
-                  '<stop offset="0%" stop-color="#6366f1"/>' +
-                  '<stop offset="100%" stop-color="#10b981"/>' +
+                  '<stop offset="0%" stop-color="var(--accent)"/>' +
+                  '<stop offset="100%" stop-color="var(--gold)"/>' +
                 '</linearGradient></defs>' +
-                '<circle class="ring-track" cx="46" cy="46" r="' + ringR + '"/>' +
-                '<circle class="ring-progress" cx="46" cy="46" r="' + ringR + '" stroke-dasharray="' + ringC.toFixed(1) + '" stroke-dashoffset="' + ringOffset.toFixed(1) + '"/>' +
+                '<circle class="ring-track" cx="37" cy="37" r="' + ringR + '"/>' +
+                '<circle class="ring-progress" cx="37" cy="37" r="' + ringR + '" stroke-dasharray="' + ringC.toFixed(1) + '" stroke-dashoffset="' + ringOffset.toFixed(1) + '"/>' +
               '</svg>' +
               '<div class="ring-center">' +
                 '<span class="ring-pct">' + ringPct + '%</span>' +
-                '<span class="ring-sub">DAILY</span>' +
+                '<span class="ring-sub">TODAY</span>' +
               '</div>' +
             '</div>' +
-            '<div style="display:flex;flex-direction:column;gap:8px">' +
-              '<button type="button" class="btn btn-primary btn-sm" id="td-new-habit">' + HF.icon('plus', 15) + ' New Habit</button>' +
-              '<button type="button" class="btn btn-secondary btn-sm" id="td-new-task">' + HF.icon('plus', 15) + ' New Task</button>' +
-            '</div>' +
+          '</div>' +
+          '<div class="today-hero-actions">' +
+            '<button type="button" class="btn btn-primary btn-xs" id="td-new-habit" style="padding:7px 12px">' + HF.icon('plus', 14) + ' New Habit</button>' +
+            '<button type="button" class="btn btn-secondary btn-xs" id="td-new-task" style="padding:7px 12px">' + HF.icon('plus', 14) + ' New Task</button>' +
           '</div>' +
         '</section>' +
 
-        '<div class="filter-bar">' +
+        '<div class="filter-compact-bar">' +
           '<div class="search-wrap">' +
-            HF.icon('search', 16) +
-            '<input type="search" id="td-search" class="search-input" placeholder="Search habits and tasks... (/)" value="' + esc(viewState.search) + '">' +
+            HF.icon('search', 15) +
+            '<input type="search" id="td-search" class="search-input" placeholder="Search habits & tasks..." value="' + esc(viewState.search) + '">' +
           '</div>' +
-          '<select id="td-filter-cat" class="select-input" aria-label="Filter by category">' +
-            '<option value="all">All Categories</option>' +
-            HF.Schema.DEFAULT_CATEGORIES.map((c) =>
-              '<option value="' + esc(c.name) + '"' + (viewState.category === c.name ? ' selected' : '') + '>' + esc(c.name) + '</option>'
-            ).join('') +
-          '</select>' +
-          '<select id="td-filter-tod" class="select-input" aria-label="Filter by time of day">' +
-            '<option value="all">All Times</option>' +
-            HF.Schema.TIME_OF_DAY_GROUPS.map((g) =>
-              '<option value="' + g.value + '"' + (viewState.timeOfDay === g.value ? ' selected' : '') + '>' + g.icon + ' ' + g.label + '</option>'
-            ).join('') +
-          '</select>' +
-          '<select id="td-filter-status" class="select-input" aria-label="Filter by status">' +
-            '<option value="all"' + (viewState.status === 'all' ? ' selected' : '') + '>All Statuses</option>' +
-            '<option value="pending"' + (viewState.status === 'pending' ? ' selected' : '') + '>Pending</option>' +
-            '<option value="completed"' + (viewState.status === 'completed' ? ' selected' : '') + '>Completed</option>' +
-            '<option value="skipped"' + (viewState.status === 'skipped' ? ' selected' : '') + '>Skipped</option>' +
-            '<option value="frozen"' + (viewState.status === 'frozen' ? ' selected' : '') + '>Frozen</option>' +
-          '</select>' +
+          '<button type="button" class="btn-filter' + (activeFilterCount > 0 ? ' has-active' : '') + (viewState.filtersOpen ? ' is-open' : '') + '" id="td-filter-toggle">' +
+            HF.icon('filter', 14) +
+            '<span>Filter</span>' +
+            (activeFilterCount > 0 ? '<span class="filter-count-badge">' + activeFilterCount + '</span>' : '') +
+          '</button>' +
         '</div>' +
 
+        (viewState.filtersOpen
+          ? '<div class="filter-drawer">' +
+              '<select id="td-filter-cat" class="select-input" aria-label="Filter by category">' +
+                '<option value="all">All Categories</option>' +
+                (state.categories || HF.Schema.DEFAULT_CATEGORIES).map((c) =>
+                  '<option value="' + esc(c.name) + '"' + (viewState.category === c.name ? ' selected' : '') + '>' + esc(c.name) + '</option>'
+                ).join('') +
+              '</select>' +
+              '<select id="td-filter-tod" class="select-input" aria-label="Filter by time of day">' +
+                '<option value="all">All Times</option>' +
+                HF.Schema.TIME_OF_DAY_GROUPS.map((g) =>
+                  '<option value="' + g.value + '"' + (viewState.timeOfDay === g.value ? ' selected' : '') + '>' + g.icon + ' ' + g.label + '</option>'
+                ).join('') +
+              '</select>' +
+              '<select id="td-filter-status" class="select-input" aria-label="Filter by status">' +
+                '<option value="all"' + (viewState.status === 'all' ? ' selected' : '') + '>All Statuses</option>' +
+                '<option value="pending"' + (viewState.status === 'pending' ? ' selected' : '') + '>Pending</option>' +
+                '<option value="completed"' + (viewState.status === 'completed' ? ' selected' : '') + '>Completed</option>' +
+                '<option value="skipped"' + (viewState.status === 'skipped' ? ' selected' : '') + '>Skipped</option>' +
+                '<option value="frozen"' + (viewState.status === 'frozen' ? ' selected' : '') + '>Frozen</option>' +
+              '</select>' +
+              (activeFilterCount > 0
+                ? '<button type="button" class="btn btn-ghost btn-xs" id="td-reset-drawer">Clear</button>'
+                : '') +
+            '</div>'
+          : '') +
+
         (groupsHtml ||
-          '<div class="empty-state">' +
-            '<div class="empty-state-icon">🌿</div>' +
-            '<div class="empty-state-title">No habits match your filters</div>' +
-            '<p>Try clearing filters or create a new habit to get started.</p>' +
-            '<button type="button" class="btn btn-primary btn-sm" id="td-clear-filters">Reset Filters</button>' +
-          '</div>') +
+          (scheduledHabits.length === 0 && !q && activeFilterCount === 0
+            ? '<div class="empty-state">' +
+                '<div class="empty-state-icon">🌱</div>' +
+                '<div class="empty-state-title">Ready to build your rhythm?</div>' +
+                '<p>Start by adding your first daily habit.</p>' +
+                '<button type="button" class="btn btn-primary btn-sm" id="td-empty-add">' + HF.icon('plus', 15) + ' Add First Habit</button>' +
+              '</div>'
+            : '<div class="empty-state">' +
+                '<div class="empty-state-icon">🌿</div>' +
+                '<div class="empty-state-title">No habits match</div>' +
+                '<button type="button" class="btn btn-primary btn-sm" id="td-clear-filters">Reset Filters</button>' +
+              '</div>')) +
 
         '<section class="card">' +
           '<div class="card-header">' +
-            '<div>' +
-              '<h2 class="card-title">Tasks for ' + (isToday ? 'Today' : esc(HF.formatDateDisplay(dStr, 'short'))) + '</h2>' +
-              '<p class="card-desc">Overdue and upcoming to-dos with subtasks</p>' +
-            '</div>' +
+            '<h2 class="card-title">Tasks</h2>' +
             '<span class="pill">' + todayTasks.filter((t) => !t.completed).length + ' open</span>' +
           '</div>' +
           '<div style="display:flex;flex-direction:column;gap:10px">' +
@@ -391,10 +431,29 @@
     container.querySelector('#td-new-habit').addEventListener('click', () => HF.UI.openHabitModal());
     container.querySelector('#td-new-task').addEventListener('click', () => HF.UI.openTaskModal());
 
+    const emptyAddBtn = container.querySelector('#td-empty-add');
+    if (emptyAddBtn) {
+      emptyAddBtn.addEventListener('click', () => HF.UI.openHabitModal());
+    }
     const clearBtn = container.querySelector('#td-clear-filters');
     if (clearBtn) {
       clearBtn.addEventListener('click', () => {
         viewState.search = '';
+        viewState.category = 'all';
+        viewState.timeOfDay = 'all';
+        viewState.status = 'all';
+        render(container, HF.Store.getState());
+      });
+    }
+
+    container.querySelector('#td-filter-toggle').addEventListener('click', () => {
+      viewState.filtersOpen = !viewState.filtersOpen;
+      render(container, HF.Store.getState());
+    });
+
+    const resetDrawer = container.querySelector('#td-reset-drawer');
+    if (resetDrawer) {
+      resetDrawer.addEventListener('click', () => {
         viewState.category = 'all';
         viewState.timeOfDay = 'all';
         viewState.status = 'all';
@@ -413,18 +472,27 @@
         try { newEl.setSelectionRange(pos, pos); } catch (_e) {}
       }
     });
-    container.querySelector('#td-filter-cat').addEventListener('change', (e) => {
-      viewState.category = e.target.value;
-      render(container, HF.Store.getState());
-    });
-    container.querySelector('#td-filter-tod').addEventListener('change', (e) => {
-      viewState.timeOfDay = e.target.value;
-      render(container, HF.Store.getState());
-    });
-    container.querySelector('#td-filter-status').addEventListener('change', (e) => {
-      viewState.status = e.target.value;
-      render(container, HF.Store.getState());
-    });
+    const catEl = container.querySelector('#td-filter-cat');
+    if (catEl) {
+      catEl.addEventListener('change', (e) => {
+        viewState.category = e.target.value;
+        render(container, HF.Store.getState());
+      });
+    }
+    const todEl = container.querySelector('#td-filter-tod');
+    if (todEl) {
+      todEl.addEventListener('change', (e) => {
+        viewState.timeOfDay = e.target.value;
+        render(container, HF.Store.getState());
+      });
+    }
+    const stEl = container.querySelector('#td-filter-status');
+    if (stEl) {
+      stEl.addEventListener('change', (e) => {
+        viewState.status = e.target.value;
+        render(container, HF.Store.getState());
+      });
+    }
 
     // Habit card actions
     container.querySelectorAll('[data-act]').forEach((btn) => {
@@ -472,8 +540,13 @@
             HF.UI.burstAt(btn, '#10b981');
           }
         } else if (act === 'quit-slip') {
-          HF.Store.logHabit(hid, dStr, { status: 'slipped', value: 0 });
-          HF.UI.toast('Logged slip — tomorrow is a fresh start.', 'info');
+          if (entry?.status === 'slipped') {
+            HF.Store.logHabit(hid, dStr, null);
+            HF.UI.toast('Slip removed.', 'info');
+          } else {
+            HF.Store.logHabit(hid, dStr, { status: 'slipped', value: 0 });
+            HF.UI.toast('Logged slip — tomorrow is a fresh start.', 'info');
+          }
         } else if (act === 'freeze') {
           const res = HF.Store.applyStreakFreeze(hid, dStr);
           if (res.ok) HF.UI.toast('❄️ Streak Freeze applied to ' + habit.name, 'info');

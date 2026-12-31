@@ -396,8 +396,8 @@
       }),
       S.createTask({
         id: 'tsk_backup',
-        title: 'Export monthly HabitFlow backup',
-        notes: 'Download JSON backup and store in cloud folder.',
+        title: 'Verify Chhondo (ছন্দ) cloud backup',
+        notes: 'Check Google Drive auto-backup status or export a JSON snapshot.',
         priority: 'medium',
         category: 'Productivity',
         dueDate: HF.addDays(today, 6),
@@ -424,7 +424,14 @@
       }),
     ];
 
-    return { habits, logs, tasks, settings };
+    return {
+      profile: S.createDefaultProfile(),
+      categories: S.createDefaultCategories(),
+      habits,
+      logs,
+      tasks: tasks.map((t, i) => Object.assign({}, t, { order: i })),
+      settings,
+    };
   }
 
   HF.Seed = { generateSeedData };

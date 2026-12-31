@@ -63,6 +63,13 @@
   }
 
   function configure(habit, overrideMode) {
+    // Auto-log elapsed work minutes if switching away from a different habit with >= 1 min unlogged
+    if (habit && timer.habitId && timer.habitId !== habit.id && timer.elapsedSec >= 60) {
+      const prevRes = logElapsed(Math.max(1, Math.round(timer.elapsedSec / 60)));
+      if (prevRes && prevRes.habit && HF.UI && HF.UI.toast) {
+        HF.UI.toast('Auto-logged +' + prevRes.logged + 'm to ' + prevRes.habit.name + '.', 'info');
+      }
+    }
     stopInterval();
     const preset = habit?.timerPreset || {};
     const mode = overrideMode || preset.mode || 'countdown';

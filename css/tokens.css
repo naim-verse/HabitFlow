@@ -1,11 +1,12 @@
 /* ==========================================================================
-   HabitFlow — Design Tokens & Base Reset
-   Zero-dependency, Light & Dark Mode CSS Custom Properties
+   Chhondo (ছন্দ) — Design Tokens & Base Reset
+   Bespoke Forest Emerald & Sunrise Gold Palette (Light & Dark Mode)
+   Zero-dependency CSS Custom Properties
    ========================================================================== */
 
 :root {
-  /* Fonts */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Inter, Arial, sans-serif;
+  /* Fonts (includes crisp Bengali glyph fallback) */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Bengali", "Hind Siliguri", "Helvetica Neue", Inter, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Radii */
@@ -13,55 +14,59 @@
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 18px;
-  --radius-xl: 24px;
+  --radius-xl: 22px;
   --radius-full: 9999px;
 
   /* Spacing */
   --sidebar-w: 256px;
-  --topbar-h: 60px;
-  --bottomnav-h: 66px;
+  --topbar-h: 56px;
+  --bottomnav-h: 60px;
 
-  /* Accents (shared) */
-  --accent: #6366f1;
-  --accent-hover: #4f46e5;
-  --accent-soft: rgba(99, 102, 241, 0.12);
-  --accent-text: #4f46e5;
+  /* Brand Accents — Chhondo Forest Emerald & Sunrise Gold */
+  --accent: #146337;
+  --accent-hover: #0E4D2B;
+  --accent-soft: rgba(20, 99, 55, 0.11);
+  --accent-text: #11532F;
 
-  --success: #10b981;
-  --success-soft: rgba(16, 185, 129, 0.13);
-  --warning: #f59e0b;
-  --warning-soft: rgba(245, 158, 11, 0.14);
-  --danger: #f43f5e;
-  --danger-soft: rgba(244, 63, 94, 0.13);
-  --freeze: #0ea5e9;
+  --gold: #D98E04;
+  --gold-soft: rgba(245, 183, 49, 0.16);
+  --leaf: #5A943B;
+
+  --success: #16A34A;
+  --success-soft: rgba(22, 163, 74, 0.13);
+  --warning: #D98E04;
+  --warning-soft: rgba(245, 183, 49, 0.15);
+  --danger: #DC2626;
+  --danger-soft: rgba(220, 38, 38, 0.12);
+  --freeze: #0284C7;
   --freeze-soft: rgba(14, 165, 233, 0.14);
 
-  /* Light Mode Palette */
-  --bg: #f6f7fb;
-  --bg-elevated: #ffffff;
-  --bg-subtle: #f1f3f9;
-  --bg-hover: #eaedf6;
-  --bg-sidebar: #ffffff;
-  --border: #e4e7f0;
-  --border-strong: #d0d5e3;
+  /* Light Mode Palette — Fresh Botanical Cream/Sage Neutral */
+  --bg: #F6F8F5;
+  --bg-elevated: #FFFFFF;
+  --bg-subtle: #EDF2EC;
+  --bg-hover: #E2EAE1;
+  --bg-sidebar: #FFFFFF;
+  --border: #DFE6DE;
+  --border-strong: #C6D3C5;
 
-  --text: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --text-faint: #94a3b8;
+  --text: #0F1F16;
+  --text-secondary: #354C3E;
+  --text-muted: #587061;
+  --text-faint: #84998C;
 
-  /* Heatmap ramp (Light) */
-  --hm-0: #ebeff7;
-  --hm-1: #c7d2fe;
-  --hm-2: #818cf8;
-  --hm-3: #4f46e5;
-  --hm-4: #10b981;
+  /* Heatmap ramp (Light — Emerald) */
+  --hm-0: #E7EFE8;
+  --hm-1: #BCE2C6;
+  --hm-2: #68C185;
+  --hm-3: #228B4E;
+  --hm-4: #0E4D2B;
 
   /* Shadows */
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.06);
+  --shadow-xs: 0 1px 2px rgba(14, 77, 43, 0.04);
+  --shadow-sm: 0 2px 8px rgba(14, 77, 43, 0.06), 0 1px 2px rgba(14, 77, 43, 0.03);
+  --shadow-md: 0 8px 24px rgba(14, 77, 43, 0.10), 0 2px 6px rgba(14, 77, 43, 0.04);
+  --shadow-lg: 0 20px 50px rgba(10, 31, 19, 0.18), 0 4px 12px rgba(10, 31, 19, 0.06);
 
   /* Transitions */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -70,45 +75,49 @@
 }
 
 [data-theme="dark"] {
-  --accent: #818cf8;
-  --accent-hover: #6366f1;
-  --accent-soft: rgba(129, 140, 248, 0.16);
-  --accent-text: #a5b4fc;
+  --accent: #2ECC71;
+  --accent-hover: #22B862;
+  --accent-soft: rgba(46, 204, 113, 0.15);
+  --accent-text: #6EE7B7;
 
-  --success: #34d399;
+  --gold: #FBBF24;
+  --gold-soft: rgba(251, 191, 36, 0.15);
+  --leaf: #4ADE80;
+
+  --success: #34D399;
   --success-soft: rgba(52, 211, 153, 0.15);
-  --warning: #fbbf24;
+  --warning: #FBBF24;
   --warning-soft: rgba(251, 191, 36, 0.15);
-  --danger: #fb7185;
-  --danger-soft: rgba(251, 113, 133, 0.15);
-  --freeze: #38bdf8;
+  --danger: #F87171;
+  --danger-soft: rgba(248, 113, 113, 0.15);
+  --freeze: #38BDF8;
   --freeze-soft: rgba(56, 189, 248, 0.16);
 
-  /* Dark Mode Palette */
-  --bg: #0b0f19;
-  --bg-elevated: #121826;
-  --bg-subtle: #182032;
-  --bg-hover: #1f2940;
-  --bg-sidebar: #0f1422;
-  --border: #232d45;
-  --border-strong: #32405e;
+  /* Dark Mode Palette — Deep Forest Night */
+  --bg: #0A110E;
+  --bg-elevated: #111B16;
+  --bg-subtle: #17241E;
+  --bg-hover: #1F3028;
+  --bg-sidebar: #0D1612;
+  --border: #20332A;
+  --border-strong: #2E473B;
 
-  --text: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-faint: #64748b;
+  --text: #ECF4EE;
+  --text-secondary: #C2D6C8;
+  --text-muted: #8FA897;
+  --text-faint: #5E7767;
 
-  /* Heatmap ramp (Dark) */
-  --hm-0: #1a2234;
-  --hm-1: #312e81;
-  --hm-2: #4f46e5;
-  --hm-3: #818cf8;
-  --hm-4: #34d399;
+  /* Heatmap ramp (Dark — Emerald) */
+  --hm-0: #17241E;
+  --hm-1: #13442B;
+  --hm-2: #1C7043;
+  --hm-3: #2CA564;
+  --hm-4: #4ADE80;
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42);
-  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.44);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.62);
 }
 
 /* ── Reset ──────────────────────────────────────────────────────────── */
@@ -121,7 +130,7 @@ html, body {
   padding: 0;
   min-height: 100%;
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 15.5px;
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
@@ -166,6 +175,10 @@ svg {
   flex-shrink: 0;
 }
 
+img {
+  display: block;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -173,8 +186,8 @@ svg {
 
 /* Subtle custom scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;

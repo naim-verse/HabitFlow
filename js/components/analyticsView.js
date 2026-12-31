@@ -1,12 +1,5 @@
 /**
- * HabitFlow — Statistics & Analytics Dashboard View
- * Includes:
- *   - KPI Summary Cards
- *   - Achievements & Badges Grid (respects Gamification toggle)
- *   - GitHub-style Activity Heatmap (Year / 90d toggle + tooltips)
- *   - Completion Rate Chart (7d / 30d / All-Time, Bar / Line toggle)
- *   - Habit Insights (Most Consistent, Needs Attention, Best Weekday, Categories)
- *   - Interactive Monthly Calendar with click-to-edit retroactive check-ins
+ * Chhondo (ছন্দ) — Statistics & Analytics Dashboard View
  */
 (function (global) {
   'use strict';
@@ -54,7 +47,6 @@
         '<div class="card-header">' +
           '<div>' +
             '<h2 class="card-title">Activity Heatmap</h2>' +
-            '<p class="card-desc">Daily consistency — click any square to view or edit check-ins</p>' +
           '</div>' +
           '<div class="segmented">' +
             '<button type="button" class="seg-btn' + (viewState.heatmapDays === 90 ? ' active' : '') + '" data-hm-days="90">90 Days</button>' +
@@ -85,8 +77,8 @@
 
   function renderCompletionChart(state) {
     const data = HF.Analytics.getCompletionChartData(state, viewState.chartRange, HF.todayStr());
-    const W = 720;
-    const H = 200;
+    const W = 640;
+    const H = 210;
     const padL = 36;
     const padR = 12;
     const padT = 14;
@@ -154,7 +146,6 @@
         '<div class="card-header">' +
           '<div>' +
             '<h2 class="card-title">Completion Rate</h2>' +
-            '<p class="card-desc">Track consistency across weekly, monthly, and all-time horizons</p>' +
           '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
             '<div class="segmented">' +
@@ -169,7 +160,7 @@
           '</div>' +
         '</div>' +
         '<div class="chart-container">' +
-          '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+          '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">' +
             yGrid + bodySvg +
           '</svg>' +
         '</div>' +
@@ -268,8 +259,7 @@
       '<section class="card">' +
         '<div class="card-header">' +
           '<div>' +
-            '<h2 class="card-title">Interactive Monthly Calendar</h2>' +
-            '<p class="card-desc">Click any past or current day to retroactively edit check-ins & notes</p>' +
+            '<h2 class="card-title">Monthly Calendar</h2>' +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
             '<select id="cal-habit-filter" class="select-input">' +
@@ -326,12 +316,9 @@
       : '';
 
     const html =
-      '<div class="page-container view-enter">' +
+      '<div class="page-container">' +
         '<div class="page-header">' +
-          '<div>' +
-            '<h1 class="page-title">Analytics & Insights</h1>' +
-            '<p class="page-subtitle">Spot patterns, celebrate consistency, and strengthen weak routines.</p>' +
-          '</div>' +
+          '<h1 class="page-title">Analytics</h1>' +
         '</div>' +
 
         '<section class="grid-4">' +
@@ -403,15 +390,17 @@
               '<div><h2 class="card-title">Category Breakdown</h2><p class="card-desc">30-day completion rate by life area</p></div>' +
             '</div>' +
             '<div class="cat-bar-list">' +
-              insights.categoryStats.map((c) =>
-                '<div class="cat-bar-row">' +
-                  '<div class="cat-bar-head">' +
-                    '<span>' + esc(c.name) + ' <span style="color:var(--text-faint);font-weight:500">(' + c.count + ')</span></span>' +
-                    '<span>' + c.rate + '%</span>' +
-                  '</div>' +
-                  '<div class="cat-bar-track"><div class="cat-bar-fill" style="width:' + c.rate + '%;background:' + esc(c.color) + '"></div></div>' +
-                '</div>'
-              ).join('') +
+              (insights.categoryStats.length
+                ? insights.categoryStats.map((c) =>
+                    '<div class="cat-bar-row">' +
+                      '<div class="cat-bar-head">' +
+                        '<span>' + esc(c.name) + ' <span style="color:var(--text-faint);font-weight:500">(' + c.count + ')</span></span>' +
+                        '<span>' + c.rate + '%</span>' +
+                      '</div>' +
+                      '<div class="cat-bar-track"><div class="cat-bar-fill" style="width:' + c.rate + '%;background:' + esc(c.color) + '"></div></div>' +
+                    '</div>'
+                  ).join('')
+                : '<p style="font-size:12.5px;color:var(--text-muted)">Add habits to see your category breakdown.</p>') +
             '</div>' +
           '</section>' +
         '</div>' +
@@ -422,6 +411,12 @@
       '</div>';
 
     container.innerHTML = html;
+
+    // Auto-scroll heatmap to the latest (rightmost) weeks on mobile
+    const hmScroll = container.querySelector('.heatmap-scroll');
+    if (hmScroll) {
+      hmScroll.scrollLeft = hmScroll.scrollWidth;
+    }
 
     // ── Bindings ───────────────────────────────────────────────────────
     container.querySelectorAll('[data-hm-days]').forEach((b) => {

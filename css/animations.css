@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HabitFlow — Micro-Interactions & Animations
+   Chhondo (ছন্দ) — Micro-Interactions & Animations
    ========================================================================== */
 
 @keyframes fadeIn {
@@ -13,7 +13,7 @@
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -29,13 +29,27 @@
 }
 
 @keyframes cardFlash {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
-  100% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.42); }
+  100% { box-shadow: 0 0 0 12px rgba(22, 163, 74, 0); }
 }
 
 @keyframes pulseDot {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes shakeX {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+
+.shake-x {
+  animation: shakeX 320ms ease;
 }
 
 .just-checked {
@@ -54,8 +68,12 @@
   animation: pulseDot 1.3s ease-in-out infinite;
 }
 
+.spin-icon {
+  animation: spin 0.9s linear infinite;
+}
+
 .view-enter {
-  animation: slideUp 220ms var(--ease);
+  animation: slideUp 200ms var(--ease);
 }
 
 /* Confetti particle burst */

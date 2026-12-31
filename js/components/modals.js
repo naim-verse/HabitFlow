@@ -163,15 +163,16 @@
   // ── Habit Create / Edit Modal ────────────────────────────────────────
   function openHabitModal(existingHabit) {
     const S = HF.Schema;
+    const cats = HF.Store.getState().categories || S.DEFAULT_CATEGORIES;
     const isEdit = Boolean(existingHabit);
     const draft = isEdit
       ? HF.deepClone(existingHabit)
       : S.createHabit({
           name: '',
           type: 'boolean',
-          category: 'Health',
+          category: cats[0] ? cats[0].name : 'Health',
           icon: '✨',
-          color: '#6366f1',
+          color: cats[0] ? cats[0].color : '#146337',
           timeOfDay: 'morning',
           frequency: { kind: 'daily' },
           targetValue: 8,
@@ -310,7 +311,7 @@
             '<div class="form-group">' +
               '<label class="form-label" for="hab-cat">Category</label>' +
               '<select id="hab-cat" class="form-select">' +
-                S.DEFAULT_CATEGORIES.map((c) =>
+                (HF.Store.getState().categories || S.DEFAULT_CATEGORIES).map((c) =>
                   '<option value="' + esc(c.name) + '"' + (draft.category === c.name ? ' selected' : '') + '>' + esc(c.name) + '</option>'
                 ).join('') +
               '</select>' +
@@ -491,6 +492,7 @@
   // ── Task Create / Edit Modal ─────────────────────────────────────────
   function openTaskModal(existingTask) {
     const S = HF.Schema;
+    const tCats = HF.Store.getState().categories || S.DEFAULT_CATEGORIES;
     const isEdit = Boolean(existingTask);
     const draft = isEdit
       ? HF.deepClone(existingTask)
@@ -498,9 +500,10 @@
           title: '',
           notes: '',
           priority: 'medium',
-          category: 'Productivity',
+          category: tCats[0] ? tCats[0].name : 'Productivity',
           dueDate: HF.todayStr(),
           recurrence: 'none',
+          reminder: { enabled: false, time: '09:00' },
           subtasks: [],
         });
 
@@ -554,7 +557,7 @@
           '<div class="form-group">' +
             '<label class="form-label" for="tsk-cat">Category</label>' +
             '<select id="tsk-cat" class="form-select">' +
-              S.DEFAULT_CATEGORIES.map((c) =>
+              (HF.Store.getState().categories || S.DEFAULT_CATEGORIES).map((c) =>
                 '<option value="' + esc(c.name) + '"' + (draft.category === c.name ? ' selected' : '') + '>' + esc(c.name) + '</option>'
               ).join('') +
             '</select>' +
@@ -575,6 +578,16 @@
           '</div>' +
         '</div>' +
         '<div class="form-group">' +
+          '<label class="form-label">Reminder Notification</label>' +
+          '<div style="display:flex;align-items:center;gap:8px">' +
+            '<label class="switch' + (draft.reminder?.enabled ? ' checked' : '') + '" id="tsk-rem-switch">' +
+              '<input type="checkbox" id="tsk-rem-enabled"' + (draft.reminder?.enabled ? ' checked' : '') + '>' +
+              '<span class="switch-knob"></span>' +
+            '</label>' +
+            '<input id="tsk-rem-time" class="form-input" type="time" value="' + esc(draft.reminder?.time || '09:00') + '"' + (draft.reminder?.enabled ? '' : ' disabled') + '>' +
+          '</div>' +
+        '</div>' +
+        '<div class="form-group">' +
           '<label class="form-label">Subtasks</label>' +
           '<div id="tsk-subtasks-box" style="display:flex;flex-direction:column;gap:6px"></div>' +
           '<div class="inline-add-row">' +
@@ -590,6 +603,16 @@
     );
 
     renderSubtasks(root);
+
+    const tskRemCheck = root.querySelector('#tsk-rem-enabled');
+    const tskRemSwitch = root.querySelector('#tsk-rem-switch');
+    const tskRemTime = root.querySelector('#tsk-rem-time');
+    if (tskRemCheck && tskRemSwitch && tskRemTime) {
+      tskRemCheck.addEventListener('change', () => {
+        tskRemSwitch.classList.toggle('checked', tskRemCheck.checked);
+        tskRemTime.disabled = !tskRemCheck.checked;
+      });
+    }
 
     const addSub = () => {
       const inp = root.querySelector('#tsk-new-sub');
@@ -622,6 +645,10 @@
         category: root.querySelector('#tsk-cat').value,
         dueDate: root.querySelector('#tsk-due').value,
         recurrence: root.querySelector('#tsk-rec').value,
+        reminder: {
+          enabled: Boolean(tskRemCheck && tskRemCheck.checked),
+          time: (tskRemTime && tskRemTime.value) || '09:00',
+        },
         subtasks: draft.subtasks.filter((s) => s.title.trim()),
       };
       if (isEdit) {
@@ -636,7 +663,7 @@
   }
 
   // ── Quick Reflection / Note Modal ────────────────────────────────────
-  function openReflectionModal(habitId, dateStr) {
+  function openReflectionModal(habitId, dateStr, onDone) {
     const state = HF.Store.getState();
     const habit = state.habits.find((h) => h.id === habitId);
     if (!habit) return;
@@ -669,7 +696,7 @@
         '<button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>' +
         '<button type="button" class="btn btn-primary" id="ref-save">Save Reflection</button>' +
       '</div>',
-      { size: 'narrow' }
+      { size: 'narrow', onClose: typeof onDone === 'function' ? onDone : undefined }
     );
 
     root.querySelectorAll('[data-mood]').forEach((btn) => {
@@ -684,8 +711,12 @@
 
     root.querySelector('#ref-save').addEventListener('click', () => {
       const note = root.querySelector('#ref-note').value.trim();
-      const status = entry?.status || 'skipped';
-      HF.Store.logHabit(habitId, dateStr, { status, mood: selectedMood, note });
+      const status = entry?.status || 'pending';
+      if (!note && !selectedMood && status === 'pending') {
+        HF.Store.logHabit(habitId, dateStr, null);
+      } else {
+        HF.Store.logHabit(habitId, dateStr, { status, mood: selectedMood, note });
+      }
       toast('Reflection saved.', 'success');
       closeModal();
     });
@@ -785,6 +816,11 @@
       root.querySelector('#tm-logged-info').textContent =
         'Today: ' + already + ' / ' + (h ? h.targetValue : 30) + ' mins logged' +
         (pendingMins > 0 ? ' (+' + pendingMins + 'm ready to log)' : '');
+
+      const logBtn = root.querySelector('#tm-log');
+      if (logBtn) {
+        logBtn.innerHTML = HF.icon('check', 15) + ' ' + (t.elapsedSec > 0 ? 'Log ' + pendingMins + 'm' : '+5m Quick Log');
+      }
     };
 
     root.querySelectorAll('[data-mode]').forEach((b) => {
@@ -883,7 +919,9 @@
       container.querySelectorAll('[data-retro-note]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const hid = btn.getAttribute('data-retro-note');
-          openReflectionModal(hid, dateStr);
+          openReflectionModal(hid, dateStr, () => {
+            setTimeout(() => openDayEditorModal(dateStr), 20);
+          });
         });
       });
     };

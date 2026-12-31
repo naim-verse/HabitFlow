@@ -1,5 +1,5 @@
 /**
- * HabitFlow — Shared Namespace & Pure Utilities
+ * Chhondo (ছন্দ) — Shared Namespace & Pure Utilities
  * Zero-dependency helpers shared across classic <script defer> modules
  * so the app works seamlessly on both file:// and http:// origins.
  */
@@ -7,6 +7,7 @@
   'use strict';
 
   const HF = (global.HabitFlow = global.HabitFlow || {});
+  global.Chhondo = HF;
 
   // ── Unique ID generator ──────────────────────────────────────────────
   HF.uid = function uid(prefix) {

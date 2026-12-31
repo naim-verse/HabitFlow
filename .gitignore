@@ -7,6 +7,9 @@ android/assets/
 android/*.keystore
 android/*.jks
 
+# Local secrets / private Firebase config
+js/firebaseConfig.local.js
+
 # OS / Editor
 .DS_Store
 Thumbs.db

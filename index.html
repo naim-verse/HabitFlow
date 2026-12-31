@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HabitFlow — Habit Tracker &amp; Task Manager</title>
-  <meta name="description" content="Offline-first Habit Tracker and Task Management app with streaks, timers, analytics heatmap, and calendar view.">
+  <title>Chhondo · ছন্দ — Habit Tracker &amp; Task Manager</title>
+  <meta name="description" content="Chhondo (ছন্দ) — Simple, clean Habit Tracker & Task Manager with custom categories, color themes, Firebase sync, and zero-delay reminders.">
+  <link rel="icon" type="image/png" href="assets/chhondo-logo.png">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
@@ -21,21 +22,27 @@
     <!-- Main View Content -->
     <main class="main-content" id="main-content"></main>
 
-    <!-- Mobile Bottom Navigation -->
+    <!-- Mobile Bottom Navigation (4 clean tabs) -->
     <nav class="mobile-bottomnav" id="mobile-bottomnav" aria-label="Bottom navigation"></nav>
   </div>
 
   <!-- Portals -->
   <div id="floating-timer-root"></div>
   <div id="modal-root"></div>
+  <div id="lock-screen-root"></div>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Classic deferred scripts sharing window.HabitFlow (file:// and http:// safe) -->
+  <!-- Classic deferred scripts sharing window.HabitFlow / window.Chhondo (file:// and http:// safe) -->
   <script defer src="js/namespace.js"></script>
   <script defer src="js/schema.js"></script>
   <script defer src="js/streaks.js"></script>
   <script defer src="js/seed.js"></script>
   <script defer src="js/storage.js"></script>
+  <script defer src="js/firebaseConfig.js"></script>
+  <script defer src="js/firebaseConfig.local.js"></script>
+  <script defer src="js/firebaseSync.js"></script>
+  <script defer src="js/appLock.js"></script>
+  <script defer src="js/appUpdater.js"></script>
   <script defer src="js/analytics.js"></script>
   <script defer src="js/timer.js"></script>
   <script defer src="js/reminders.js"></script>

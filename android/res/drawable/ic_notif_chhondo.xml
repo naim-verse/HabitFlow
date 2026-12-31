@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Chhondo circular rhythm ring + checkmark + sunrise dot (monochrome white for status bar) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10c0,-1.24 -0.23,-2.42 -0.64,-3.51l-1.56,1.56C19.93,10.68 20,11.33 20,12c0,4.41 -3.59,8 -8,8s-8,-3.59 -8,-8 3.59,-8 8,-8c1.55,0 3,0.44 4.22,1.21l1.43,-1.43C16.08,2.66 14.12,2 12,2z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10.4,15.8l-3.6,-3.6 1.4,-1.4 2.2,2.2 6.8,-6.8 1.4,1.4 -8.2,8.2z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,6.8a1.4,1.4 0,1 0,0 2.8a1.4,1.4 0,1 0,0 -2.8z" />
+</vector>

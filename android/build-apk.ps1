@@ -1,10 +1,10 @@
-# HabitFlow — Zero-Gradle Android APK Builder
+# Chhondo (ছন্দ) — Zero-Gradle Android APK Builder
 # Uses JDK 24 + Android SDK Build-Tools 36.1.0 + Platform android-36
 $ErrorActionPreference = 'Stop'
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $AppRoot   = Split-Path -Parent $ScriptDir
-$OutApk    = Join-Path $AppRoot 'HabitFlow.apk'
+$OutApk    = Join-Path $AppRoot 'Chhondo.apk'
 
 $JdkHome    = 'C:\Program Files\Java\jdk-24'
 $SdkRoot    = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
@@ -23,7 +23,7 @@ $Keytool   = Join-Path $JdkHome 'bin\keytool.exe'
 
 $BuildDir  = Join-Path $ScriptDir 'build'
 $AssetsWww = Join-Path $ScriptDir 'assets\www'
-$Keystore  = Join-Path $ScriptDir 'habitflow-debug.keystore'
+$Keystore  = Join-Path $ScriptDir 'chhondo-debug.keystore'
 
 Write-Host '==> 1. Preparing build directories & syncing web assets...'
 if (Test-Path $BuildDir) { Remove-Item -Recurse -Force $BuildDir }
@@ -31,6 +31,7 @@ if (Test-Path $AssetsWww) { Remove-Item -Recurse -Force $AssetsWww }
 New-Item -ItemType Directory -Force -Path "$BuildDir\gen", "$BuildDir\classes", "$BuildDir\dex", $AssetsWww | Out-Null
 
 Copy-Item -Path (Join-Path $AppRoot 'index.html') -Destination $AssetsWww
+Copy-Item -Path (Join-Path $AppRoot 'assets') -Destination $AssetsWww -Recurse
 Copy-Item -Path (Join-Path $AppRoot 'css') -Destination $AssetsWww -Recurse
 Copy-Item -Path (Join-Path $AppRoot 'js') -Destination $AssetsWww -Recurse
 
@@ -74,22 +75,22 @@ if (-not (Test-Path $Keystore)) {
     Write-Host '==> 8. Generating debug keystore...'
     & $Keytool -genkeypair `
         -keystore $Keystore `
-        -storepass 'habitflow' `
-        -keypass 'habitflow' `
-        -alias 'habitflow' `
+        -storepass 'chhondo2026' `
+        -keypass 'chhondo2026' `
+        -alias 'chhondo' `
         -keyalg RSA `
         -keysize 2048 `
         -validity 10000 `
-        -dname 'CN=HabitFlow, OU=Mobile, O=HabitFlow, L=Local, ST=NA, C=US'
+        -dname 'CN=Chhondo, OU=Mobile, O=Chhondo, L=Dhaka, ST=Dhaka, C=BD'
     if ($LASTEXITCODE -ne 0) { throw 'keytool failed' }
 }
 
 Write-Host '==> 9. Signing APK with apksigner...'
 & $Apksigner sign `
     --ks $Keystore `
-    --ks-pass 'pass:habitflow' `
-    --key-pass 'pass:habitflow' `
-    --ks-key-alias 'habitflow' `
+    --ks-pass 'pass:chhondo2026' `
+    --key-pass 'pass:chhondo2026' `
+    --ks-key-alias 'chhondo' `
     --out $OutApk `
     "$BuildDir\unsigned-aligned.apk"
 if ($LASTEXITCODE -ne 0) { throw 'apksigner sign failed' }
